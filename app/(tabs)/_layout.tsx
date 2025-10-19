@@ -1,35 +1,57 @@
+import { icons } from '@/constants/icons';
+import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Tabs } from 'expo-router';
-import React from 'react';
+import React from "react";
+import { Image, View } from "react-native";
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
+const TabIcon = ({ icon, color }: any) => {
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
+    <View>
+      <Image source={icon} style={{ tintColor: color }} />
+    </View>
+  );
+};
+
+export default function Layout() {
+  const colorScheme = "dark"
+  return (
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: "dodgerblue",
+          tabBarInactiveTintColor: "gray",
+          tabBarStyle: {
+            backgroundColor: colorScheme === "dark" ? "#111827" : "#c3f8ff",
+            borderTopWidth: 0,
+            height: 60,
+          },
+          headerStyle: {
+            backgroundColor: colorScheme === "dark" ? "#111827" : "#c3f8ff",
+          },
+          headerTintColor: colorScheme === "dark" ? "#fff" : "#000",
         }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            headerShown: false,
+            title: "Water Tracker",
+            tabBarIcon: ({ color }) => (
+              <TabIcon icon={icons.glassCup} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="scheduleScreen"
+          options={{
+            headerShown: false,
+            title: "Schedule",
+            tabBarIcon: ({ color }) => (
+              <TabIcon icon={icons.clock} color={color} />
+            ),
+          }}
+        />
+      </Tabs>
+    </ThemeProvider>
   );
 }

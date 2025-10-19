@@ -1,98 +1,360 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Alert,
+  Animated,
+  Modal,
+  Pressable,
+  Text,
+  TextInput,
+  View
+} from "react-native";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function App() {
+  const [glasses, setGlasses] = useState(0);
+  const [goal, setGoal] = useState(8);
+  const [showGoalModal, setShowGoalModal] = useState(false);
+  const [showCompletionModal, setShowCompletionModal] = useState(false);
+  const [newGoal, setNewGoal] = useState("8");
+  const [streak, setStreak] = useState(0);
+  const [goalCompletedToday, setGoalCompletedToday] = useState(false);
 
-export default function HomeScreen() {
+  // Animation values
+  const waterFillAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const rippleAnim = useRef(new Animated.Value(0)).current;
+  const celebrationScale = useRef(new Animated.Value(0)).current;
+  const floatingAnims = useRef([...Array(4)].map(() => new Animated.Value(0))).current;
+
+  useEffect(() => {
+    if (glasses > 0 && glasses === goal && !goalCompletedToday) {
+      setStreak(streak + 1);
+      setGoalCompletedToday(true);
+      setShowCompletionModal(true);
+      
+      Animated.spring(celebrationScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 40,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [glasses, goal, goalCompletedToday, streak]);
+
+  // Water fill animation
+  useEffect(() => {
+    const progressPercentage = Math.min((glasses / goal) * 100, 100);
+    Animated.timing(waterFillAnim, {
+      toValue: progressPercentage,
+      duration: 800,
+      useNativeDriver: false,
+    }).start();
+  }, [glasses, goal]);
+
+  // Pulse animation for streak
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.15,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  // Floating bubbles animation
+  useEffect(() => {
+    floatingAnims.forEach((anim, index) => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, {
+            toValue: 1,
+            duration: 3000 + index * 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(anim, {
+            toValue: 0,
+            duration: 3000 + index * 500,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    });
+  }, []);
+
+  const addGlass = () => {
+    setGlasses(glasses + 1);
+    
+    rippleAnim.setValue(0);
+    Animated.timing(rippleAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  const resetGlasses = () => setGlasses(0);
+
+  const updateGoal = () => {
+    const goalValue = parseInt(newGoal);
+    if (goalValue > 0 && goalValue <= 20) {
+      setGoal(goalValue);
+      setShowGoalModal(false);
+    } else {
+      Alert.alert("Invalid Goal", "Please enter a goal between 1 and 20 glasses.");
+    }
+  };
+
+  const progressPercentage = Math.min((glasses / goal) * 100, 100);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
+      <View className="flex-1 justify-center items-center px-4 py-8">
+        {/* Floating Bubbles Background */}
+        <View className="absolute inset-0">
+          {floatingAnims.map((anim, index) => {
+            const translateY = anim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, -40],
+            });
+            
+            return (
+              <Animated.View
+                key={index}
+                className="absolute rounded-full bg-blue-400/10"
+                style={{
+                  width: 40 + index * 15,
+                  height: 40 + index * 15,
+                  left: `${10 + index * 20}%`,
+                  top: `${15 + index * 20}%`,
+                  transform: [{ translateY }],
+                }}
               />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+            );
+          })}
+        </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* App Title */}
+        <Text className="font-bold text-3xl text-white mb-1 text-center mt-4">
+          Water Tracker
+        </Text>
+        <Text className="text-xs text-blue-300 mb-4">
+          Stay hydrated, stay healthy
+        </Text>
+        
+        {/* Streak Display with pulse animation */}
+        <View className="flex-row items-center mb-4 px-4 py-2 rounded-xl shadow-lg bg-white/10">
+          <Animated.Text 
+            style={{ 
+              transform: [{ scale: pulseAnim }],
+              fontSize: 24 
+            }}
+          >
+            🔥
+          </Animated.Text>
+          <View className="ml-2">
+            <Text className="text-2xl font-bold text-white">
+              {streak}
+            </Text>
+            <Text className="text-xs text-blue-300">
+              Day Streak
+            </Text>
+          </View>
+        </View>
+        
+        {/* Water Glass Visual with animated fill */}
+        <View className="relative mb-4">
+          {/* Ripple effect */}
+          <Animated.View
+            className="absolute inset-0 rounded-full border-4 border-cyan-400"
+            style={{
+              transform: [
+                { 
+                  scale: rippleAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [1, 2],
+                  })
+                }
+              ],
+              opacity: rippleAnim.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.7, 0],
+              }),
+            }}
+          />
+          
+          <View className="w-24 h-32 rounded-b-3xl rounded-t-lg overflow-hidden bg-white/10 border-2 border-blue-400/30 shadow-xl">
+            <Animated.View
+              className="bg-cyan-400"
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                width: '100%',
+                height: waterFillAnim.interpolate({
+                  inputRange: [0, 100],
+                  outputRange: ['0%', '100%'],
+                }),
+              }}
+            />
+          </View>
+        </View>
+
+        <Text className="text-3xl font-bold text-white my-2">
+          {glasses} <Text className="text-xl opacity-50">/</Text> {goal}
+        </Text>
+        <Text className="text-xs text-blue-300 mb-3">
+          glasses today
+        </Text>
+
+        {/* Progress Bar */}
+        <View className="w-full h-2 rounded-full mb-1 overflow-hidden bg-white/10">
+          <Animated.View
+            className="bg-cyan-500"
+            style={{
+              height: '100%',
+              width: waterFillAnim.interpolate({
+                inputRange: [0, 100],
+                outputRange: ['0%', '100%'],
+              }),
+              borderRadius: 9999,
+            }}
+          />
+        </View>
+
+        <Text className="text-base mb-5 text-blue-200 font-semibold">
+          {Math.round(progressPercentage)}% Complete
+        </Text>
+
+        {/* Add Glass Button */}
+        <Pressable
+          className="w-full px-6 py-3 rounded-xl shadow-lg mb-2 bg-cyan-600"
+          onPress={addGlass}
+          style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        >
+          <Text className="text-white text-base font-bold text-center">💧 Add Glass</Text>
+        </Pressable>
+
+        {/* Set Goal Button */}
+        <Pressable
+          className="w-full px-6 py-3 rounded-xl shadow-lg mb-2 bg-emerald-600"
+          onPress={() => {
+            setNewGoal(goal.toString());
+            setShowGoalModal(true);
+          }}
+          style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        >
+          <Text className="text-white text-base font-bold text-center">🎯 Set Goal</Text>
+        </Pressable>
+
+        {/* Reset Button */}
+        <Pressable
+          className="w-full px-6 py-3 rounded-xl shadow-lg bg-white/10 border-2 border-white/20"
+          onPress={resetGlasses}
+          style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+        >
+          <Text className="text-base font-bold text-center text-white">
+            🔄 Reset
+          </Text>
+        </Pressable>
+
+        {/* Goal Setting Modal */}
+        <Modal
+          visible={showGoalModal}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setShowGoalModal(false)}
+        >
+          <View className="flex-1 justify-center items-center bg-black/60 px-6">
+            <View className="w-full max-w-sm p-6 rounded-2xl shadow-2xl bg-neutral-800">
+              <Text className="text-2xl font-bold mb-4 text-center text-white">
+                🎯 Set Your Daily Goal
+              </Text>
+
+              <Text className="text-sm font-semibold mb-2 text-blue-300">
+                Glasses per day:
+              </Text>
+              <TextInput
+                className="px-4 py-3 text-base rounded-xl mb-4 bg-neutral-700 text-white border-2 border-neutral-600"
+                value={newGoal}
+                onChangeText={setNewGoal}
+                keyboardType="numeric"
+                placeholder="Enter goal (1-20)"
+                placeholderTextColor="#9CA3AF"
+                maxLength={2}
+              />
+
+              <View className="flex-row gap-3">
+                <Pressable
+                  className="flex-1 py-3 rounded-xl bg-neutral-700"
+                  onPress={() => setShowGoalModal(false)}
+                  style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <Text className="text-center font-bold text-white">
+                    Cancel
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  className="flex-1 py-3 rounded-xl bg-cyan-600"
+                  onPress={updateGoal}
+                  style={({ pressed }) => [{ opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <Text className="text-white text-center font-bold">Save</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* Goal Completion Modal */}
+        <Modal
+          visible={showCompletionModal}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => {
+            setShowCompletionModal(false);
+            celebrationScale.setValue(0);
+          }}
+        >
+          <View className="flex-1 justify-center items-center bg-black/60 px-6">
+            <Animated.View 
+              className="w-full max-w-sm p-6 rounded-2xl shadow-2xl items-center bg-neutral-800"
+              style={{
+                transform: [{ scale: celebrationScale }],
+              }}
+            >
+              <Text className="text-6xl mb-3">🎉</Text>
+              <Text className="text-2xl font-bold mb-2 text-center text-white">
+                Goal Completed!
+              </Text>
+              <Text className="text-sm text-center mb-3 text-gray-300">
+                You've reached your daily water goal of {goal} glasses!
+              </Text>
+              <View className="flex-row items-center mb-4 px-3 py-2 rounded-xl bg-orange-500/20">
+                <Text className="text-3xl mr-2">🔥</Text>
+                <Text className="text-xl font-bold text-white">
+                  {streak} Day Streak!
+                </Text>
+              </View>
+
+              <Pressable
+                className="px-8 py-3 rounded-xl shadow-lg bg-cyan-600"
+                onPress={() => {
+                  setShowCompletionModal(false);
+                  celebrationScale.setValue(0);
+                }}
+                style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
+              >
+                <Text className="text-white text-base font-bold">Awesome! 🎊</Text>
+              </Pressable>
+            </Animated.View>
+          </View>
+        </Modal>
+      </View>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
